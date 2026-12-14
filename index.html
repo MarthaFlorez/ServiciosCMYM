@@ -1,1 +1,773 @@
-Prueba de certificado SSL del 06 de abril de 2026
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f3d68" />
+  <title>CM&M - Gestión Técnica en Campo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans pb-24">
+
+  <!-- PANTALLA DE LOGIN (CIBERSEGURIDAD) -->
+  <div id="pantalla_login" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-5">
+      <div class="text-center">
+        <div class="w-12 h-12 bg-[#0f3d68] text-white rounded-xl flex items-center justify-center mx-auto font-bold text-lg shadow">
+          CM&M
+        </div>
+        <h1 class="mt-3 text-lg font-bold text-slate-800">Acceso Técnico Seguro</h1>
+        <p class="text-xs text-slate-500">CM & M Soluciones Electromecánicas SAS</p>
+      </div>
+      <form onsubmit="iniciarSesion(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Correo electrónico</label>
+          <input type="email" id="login_email" required placeholder="tecnico@cmym.com"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+          <input type="password" id="login_pass" required placeholder="••••••••"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <button type="submit" id="btn_login"
+          class="w-full bg-[#0f3d68] hover:bg-blue-900 text-white font-bold py-2.5 rounded-lg text-sm transition">
+          Ingresar al Sistema
+        </button>
+        <p id="login_error" class="text-xs text-red-600 text-center font-medium"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL (OCULTA HASTA INICIAR SESIÓN) -->
+  <div id="app_principal" class="hidden">
+
+    <!-- ENCABEZADO -->
+    <header class="bg-[#0f3d68] text-white p-4 shadow-md sticky top-0 z-20">
+      <div class="max-w-xl mx-auto flex items-center justify-between">
+        <div>
+          <h1 class="text-base font-bold leading-tight">CM & M Soluciones Electromecánicas</h1>
+          <p id="user_badge" class="text-[11px] text-blue-200">Sesión activa</p>
+        </div>
+        <button onclick="cerrarSesion()" class="text-xs bg-blue-900 hover:bg-blue-950 px-3 py-1.5 rounded-lg border border-blue-700">
+          Salir
+        </button>
+      </div>
+    </header>
+
+    <!-- PESTAÑA 1: REPORTE DE MANTENIMIENTO -->
+    <main id="tab_servicio" class="max-w-xl mx-auto p-4 space-y-4">
+
+      <!-- 1. Entidad, Sede y Equipo en Cascada -->
+      <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-xs font-bold text-[#0f3d68] uppercase tracking-wider border-b pb-2">
+          1. Cliente, Sede y Equipo Intervenido
+        </h2>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Entidad / Cliente *</label>
+          <select id="sel_entidad" onchange="cargarSedes()"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+            <option value="">Seleccione una entidad...</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Sede *</label>
+          <select id="sel_sede" onchange="mostrarDireccionYCargarEquipos()" disabled
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50">
+            <option value="">Primero seleccione entidad...</option>
+          </select>
+          <p id="info_direccion" class="mt-1 text-xs text-slate-600 bg-blue-50 p-2 rounded hidden"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Equipo (A/A, Planta Eléctrica, UPS, etc.) *</label>
+          <select id="sel_equipo" disabled
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50">
+            <option value="">Primero seleccione sede...</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 2. Técnico y Tipo de Servicio -->
+      <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-xs font-bold text-[#0f3d68] uppercase tracking-wider border-b pb-2">
+          2. Responsable y Tipo de Intervención
+        </h2>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Técnico Responsable *</label>
+          <select id="sel_tecnico" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+            <option value="">Seleccione técnico...</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Servicio *</label>
+            <select id="tipo_mantenimiento" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="Preventivo">Preventivo</option>
+              <option value="Correctivo">Correctivo</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Estado Final *</label>
+            <select id="estado_equipo" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="Operativo">Operativo</option>
+              <option value="Operativo con observaciones / Requiere correctivo">Con observaciones</option>
+              <option value="Fuera de servicio">Fuera de servicio</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Ubicación GPS -->
+      <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between border-b pb-2">
+          <h2 class="text-xs font-bold text-[#0f3d68] uppercase tracking-wider">3. Geolocalización en Sitio</h2>
+          <button type="button" onclick="obtenerGPS()"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+            📍 Capturar GPS
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="latitud" readonly placeholder="Latitud"
+            class="w-full p-2 bg-slate-50 border border-slate-200 rounded text-xs font-mono" />
+          <input type="text" id="longitud" readonly placeholder="Longitud"
+            class="w-full p-2 bg-slate-50 border border-slate-200 rounded text-xs font-mono" />
+        </div>
+        <p id="gps_status" class="text-[11px] text-slate-500">Presiona Capturar GPS estando en la sede.</p>
+      </section>
+
+      <!-- 4. Evidencia Fotográfica -->
+      <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-xs font-bold text-[#0f3d68] uppercase tracking-wider border-b pb-2">
+          4. Registro Fotográfico (Antes y Después)
+        </h2>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fotografía ANTES del mantenimiento *</label>
+          <input type="file" id="foto_antes" accept="image/jpeg,image/png,image/webp" capture="environment"
+            onchange="previsualizar(this, 'prev_antes')" class="block w-full text-xs text-slate-500" />
+          <img id="prev_antes" class="hidden mt-2 w-full h-44 object-cover rounded-lg border" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Fotografía DESPUÉS del mantenimiento *</label>
+          <input type="file" id="foto_despues" accept="image/jpeg,image/png,image/webp" capture="environment"
+            onchange="previsualizar(this, 'prev_despues')" class="block w-full text-xs text-slate-500" />
+          <img id="prev_despues" class="hidden mt-2 w-full h-44 object-cover rounded-lg border" />
+        </div>
+      </section>
+
+      <!-- 5. Descripción Técnica -->
+      <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-xs font-bold text-[#0f3d68] uppercase tracking-wider border-b pb-2">
+          5. Descripción de Actividades y Hallazgos
+        </h2>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Actividades realizadas *</label>
+          <textarea id="descripcion_actividades" rows="4"
+            placeholder="Detalle inspección mecánica/eléctrica, limpieza, mediciones de parámetros, cambios de repuestos o pruebas realizadas..."
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Hallazgos / Recomendaciones correctivas (opcional)</label>
+          <textarea id="hallazgos" rows="2"
+            placeholder="Ej: Se detecta fuga de refrigerante o desgaste de manguera; se recomienda mantenimiento correctivo..."
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+      </section>
+
+      <button type="button" id="btn_guardar" onclick="guardarYGenerarPDF()"
+        class="w-full bg-[#0f3d68] hover:bg-blue-900 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg text-sm">
+        💾 Guardar Reporte y Descargar Acta PDF
+      </button>
+      <p id="estado_envio" class="text-center text-xs font-semibold"></p>
+    </main>
+
+    <!-- PESTAÑA 2: CATÁLOGOS (ENTIDADES, SEDES, EQUIPOS, TÉCNICOS) -->
+    <section id="tab_catalogos" class="hidden max-w-xl mx-auto p-4 space-y-4">
+      <!-- Crear Entidad -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
+        <h3 class="text-xs font-bold text-[#0f3d68] uppercase">Agregar Nueva Entidad / Cliente</h3>
+        <input type="text" id="new_ent_nombre" placeholder="Nombre de la Entidad" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_ent_nit" placeholder="NIT (opcional)" class="w-full p-2 border rounded text-sm" />
+        <button onclick="crearEntidad()" class="bg-[#0f3d68] text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Entidad</button>
+      </div>
+
+      <!-- Crear Sede -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
+        <h3 class="text-xs font-bold text-[#0f3d68] uppercase">Agregar Sede a una Entidad</h3>
+        <select id="cat_entidad_sede" class="w-full p-2 border rounded text-sm bg-white"></select>
+        <input type="text" id="new_sede_cod" placeholder="ID / Código Sede (Ej: SEDE-01)" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_sede_nom" placeholder="Nombre de la Sede" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_sede_dir" placeholder="Dirección física completa" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_sede_ciu" value="Bogotá D.C." placeholder="Ciudad" class="w-full p-2 border rounded text-sm" />
+        <button onclick="crearSede()" class="bg-[#0f3d68] text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Sede</button>
+      </div>
+
+      <!-- Crear Equipo -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
+        <h3 class="text-xs font-bold text-[#0f3d68] uppercase">Agregar Equipo a una Sede</h3>
+        <select id="cat_sede_equipo" class="w-full p-2 border rounded text-sm bg-white"></select>
+        <select id="new_eq_cat" class="w-full p-2 border rounded text-sm bg-white">
+          <option value="Aire Acondicionado">Aire Acondicionado</option>
+          <option value="Planta Eléctrica">Planta Eléctrica</option>
+          <option value="UPS">UPS</option>
+          <option value="Otro">Otro Equipo Electromecánico</option>
+        </select>
+        <input type="text" id="new_eq_cod" placeholder="Código / Placa del Equipo (Ej: P2, PE-250)" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_eq_desc" placeholder="Marca, tipo y capacidad (Ej: York 24.000 BTU)" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_eq_ubi" placeholder="Ubicación interna (Ej: Azotea, Piso 2)" class="w-full p-2 border rounded text-sm" />
+        <button onclick="crearEquipo()" class="bg-[#0f3d68] text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Equipo</button>
+      </div>
+
+      <!-- Crear Técnico -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
+        <h3 class="text-xs font-bold text-[#0f3d68] uppercase">Registrar Técnico / Persona</h3>
+        <input type="text" id="new_tec_id" placeholder="Cédula / Identificación" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_tec_nom" placeholder="Nombre completo" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_tec_car" value="Técnico Electromecánico" placeholder="Cargo" class="w-full p-2 border rounded text-sm" />
+        <button onclick="crearTecnico()" class="bg-[#0f3d68] text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Técnico</button>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: CONFIGURACIÓN DE EMPRESA Y LOGO -->
+    <section id="tab_empresa" class="hidden max-w-xl mx-auto p-4 space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border space-y-3">
+        <h3 class="text-xs font-bold text-[#0f3d68] uppercase border-b pb-2">Datos y Logo para el Informe PDF</h3>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Razón Social</label>
+          <input type="text" id="cfg_nombre" class="w-full p-2 border rounded text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">NIT</label>
+          <input type="text" id="cfg_nit" class="w-full p-2 border rounded text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Firmante / Representante Legal</label>
+          <input type="text" id="cfg_rep" class="w-full p-2 border rounded text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Subir Logo de la Empresa (PNG o JPG)</label>
+          <input type="file" id="cfg_logo_file" accept="image/png,image/jpeg" class="block w-full text-xs text-slate-500" />
+          <img id="cfg_logo_preview" class="hidden mt-2 h-16 object-contain border rounded p-1 bg-slate-50" />
+        </div>
+        <button onclick="guardarConfiguracionEmpresa()" class="bg-[#0f3d68] text-white text-xs font-bold px-4 py-2.5 rounded-lg">
+          Guardar Configuración y Logo
+        </button>
+        <p id="cfg_status" class="text-xs text-emerald-700 font-medium"></p>
+      </div>
+    </section>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
+      <div class="max-w-xl mx-auto grid grid-cols-3 text-center text-xs font-semibold">
+        <button onclick="cambiarTab('servicio')" id="nav_servicio" class="py-3 text-[#0f3d68] border-t-2 border-[#0f3d68]">
+          📋 Nuevo Servicio
+        </button>
+        <button onclick="cambiarTab('catalogos')" id="nav_catalogos" class="py-3 text-slate-500">
+          🏢 Catálogos
+        </button>
+        <button onclick="cambiarTab('empresa')" id="nav_empresa" class="py-3 text-slate-500">
+          ⚙️ Empresa / Logo
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN SUPABASE (Reemplaza con tu URL y tu llave Publishable/Anon)
+    // =========================================================================
+    const SUPABASE_URL = 'https://oqhlasuqqqzeuebeflrl.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_tvUZBa4zFSAfq6W90TG_Wg_qwCx4L5o';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let cacheSedes = [];
+    let cacheEquipos = [];
+    let configEmpresa = {
+      nombre_empresa: 'CM & M SOLUCIONES ELECTROMECÁNICAS SAS',
+      nit: '',
+      representante_legal: 'JOHN MARIO CASTRO BOHÓRQUEZ',
+      logo_url: ''
+    };
+
+    // Verificar sesión al cargar
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) activarApp(session.user);
+    });
+
+    async function iniciarSesion(e) {
+      e.preventDefault();
+      const email = document.getElementById('login_email').value.trim();
+      const password = document.getElementById('login_pass').value;
+      const errEl = document.getElementById('login_error');
+      errEl.textContent = 'Verificando credenciales...';
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = 'Credenciales inválidas o usuario no autorizado.';
+        return;
+      }
+      activarApp(data.user);
+    }
+
+    async function cerrarSesion() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function activarApp(user) {
+      document.getElementById('pantalla_login').classList.add('hidden');
+      document.getElementById('app_principal').classList.remove('hidden');
+      document.getElementById('user_badge').textContent = `Usuario: ${user.email}`;
+      obtenerGPS();
+      await cargarCatalogosIniciales();
+    }
+
+    function cambiarTab(tab) {
+      ['servicio', 'catalogos', 'empresa'].forEach(t => {
+        document.getElementById(`tab_${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav_${t}`);
+        btn.className = t === tab
+          ? 'py-3 text-[#0f3d68] border-t-2 border-[#0f3d68]'
+          : 'py-3 text-slate-500';
+      });
+    }
+
+    // =========================================================================
+    // CARGA DE CATÁLOGOS Y CONFIGURACIÓN
+    // =========================================================================
+    async function cargarCatalogosIniciales() {
+      const [{ data: entidades }, { data: sedes }, { data: tecnicos }, { data: cfg }] = await Promise.all([
+        sb.from('entidades').select('*').order('nombre'),
+        sb.from('sedes').select('*, entidades(nombre)').order('nombre_sede'),
+        sb.from('tecnicos').select('*').order('nombre_completo'),
+        sb.from('configuracion_empresa').select('*').eq('id', 1).single()
+      ]);
+
+      if (cfg) {
+        configEmpresa = cfg;
+        document.getElementById('cfg_nombre').value = cfg.nombre_empresa || '';
+        document.getElementById('cfg_nit').value = cfg.nit || '';
+        document.getElementById('cfg_rep').value = cfg.representante_legal || '';
+        if (cfg.logo_url) {
+          const prev = document.getElementById('cfg_logo_preview');
+          prev.src = cfg.logo_url;
+          prev.classList.remove('hidden');
+        }
+      }
+
+      const selEnt = document.getElementById('sel_entidad');
+      const catEnt = document.getElementById('cat_entidad_sede');
+      selEnt.innerHTML = '<option value="">Seleccione una entidad...</option>';
+      catEnt.innerHTML = '<option value="">Seleccione entidad...</option>';
+      (entidades || []).forEach(e => {
+        selEnt.innerHTML += `<option value="${e.id}">${escaparHTML(e.nombre)}</option>`;
+        catEnt.innerHTML += `<option value="${e.id}">${escaparHTML(e.nombre)}</option>`;
+      });
+
+      const catSede = document.getElementById('cat_sede_equipo');
+      catSede.innerHTML = '<option value="">Seleccione sede...</option>';
+      (sedes || []).forEach(s => {
+        catSede.innerHTML += `<option value="${s.id}">${escaparHTML(s.entidades?.nombre || '')} - ${escaparHTML(s.nombre_sede)}</option>`;
+      });
+
+      const selTec = document.getElementById('sel_tecnico');
+      selTec.innerHTML = '<option value="">Seleccione técnico...</option>';
+      (tecnicos || []).forEach(t => {
+        selTec.innerHTML += `<option value="${t.id}">${escaparHTML(t.nombre_completo)} (ID: ${escaparHTML(t.identificacion)})</option>`;
+      });
+    }
+
+    async function cargarSedes() {
+      const entidadId = document.getElementById('sel_entidad').value;
+      const selSede = document.getElementById('sel_sede');
+      const selEquipo = document.getElementById('sel_equipo');
+      document.getElementById('info_direccion').classList.add('hidden');
+
+      selEquipo.innerHTML = '<option value="">Primero seleccione sede...</option>';
+      selEquipo.disabled = true;
+
+      if (!entidadId) {
+        selSede.innerHTML = '<option value="">Primero seleccione entidad...</option>';
+        selSede.disabled = true;
+        return;
+      }
+
+      const { data } = await sb.from('sedes').select('*').eq('entidad_id', entidadId).order('nombre_sede');
+      cacheSedes = data || [];
+      selSede.innerHTML = '<option value="">Seleccione sede...</option>';
+      cacheSedes.forEach(s => {
+        selSede.innerHTML += `<option value="${s.id}">[${escaparHTML(s.codigo_sede)}] ${escaparHTML(s.nombre_sede)}</option>`;
+      });
+      selSede.disabled = false;
+      selSede.classList.remove('bg-slate-50');
+    }
+
+    async function mostrarDireccionYCargarEquipos() {
+      const sedeId = document.getElementById('sel_sede').value;
+      const infoDir = document.getElementById('info_direccion');
+      const selEquipo = document.getElementById('sel_equipo');
+
+      const sede = cacheSedes.find(s => s.id === sedeId);
+      if (sede) {
+        infoDir.textContent = `📍 Dirección: ${sede.direccion} (${sede.ciudad})`;
+        infoDir.classList.remove('hidden');
+      } else {
+        infoDir.classList.add('hidden');
+      }
+
+      if (!sedeId) {
+        selEquipo.disabled = true;
+        return;
+      }
+
+      const { data } = await sb.from('equipos').select('*').eq('sede_id', sedeId).order('codigo_equipo');
+      cacheEquipos = data || [];
+      selEquipo.innerHTML = '<option value="">Seleccione el equipo...</option>';
+      cacheEquipos.forEach(eq => {
+        selEquipo.innerHTML += `<option value="${eq.id}">[${escaparHTML(eq.categoria)}] ${escaparHTML(eq.codigo_equipo)} - ${escaparHTML(eq.descripcion_tecnica)}</option>`;
+      });
+      selEquipo.disabled = false;
+      selEquipo.classList.remove('bg-slate-50');
+    }
+
+    // =========================================================================
+    // CREACIÓN RÁPIDA EN CATÁLOGOS Y EMPRESA
+    // =========================================================================
+    async function crearEntidad() {
+      const nombre = document.getElementById('new_ent_nombre').value.trim();
+      const nit = document.getElementById('new_ent_nit').value.trim();
+      if (!nombre) return alert('Ingresa el nombre de la entidad.');
+      const { error } = await sb.from('entidades').insert([{ nombre, nit }]);
+      if (error) return alert(error.message);
+      document.getElementById('new_ent_nombre').value = '';
+      document.getElementById('new_ent_nit').value = '';
+      alert('Entidad agregada.');
+      cargarCatalogosIniciales();
+    }
+
+    async function crearSede() {
+      const entidad_id = document.getElementById('cat_entidad_sede').value;
+      const codigo_sede = document.getElementById('new_sede_cod').value.trim();
+      const nombre_sede = document.getElementById('new_sede_nom').value.trim();
+      const direccion = document.getElementById('new_sede_dir').value.trim();
+      const ciudad = document.getElementById('new_sede_ciu').value.trim();
+      if (!entidad_id || !codigo_sede || !nombre_sede || !direccion) return alert('Completa todos los campos de la sede.');
+      const { error } = await sb.from('sedes').insert([{ entidad_id, codigo_sede, nombre_sede, direccion, ciudad }]);
+      if (error) return alert(error.message);
+      alert('Sede agregada.');
+      cargarCatalogosIniciales();
+    }
+
+    async function crearEquipo() {
+      const sede_id = document.getElementById('cat_sede_equipo').value;
+      const categoria = document.getElementById('new_eq_cat').value;
+      const codigo_equipo = document.getElementById('new_eq_cod').value.trim();
+      const descripcion_tecnica = document.getElementById('new_eq_desc').value.trim();
+      const ubicacion_interna = document.getElementById('new_eq_ubi').value.trim();
+      if (!sede_id || !codigo_equipo || !descripcion_tecnica) return alert('Completa los datos del equipo.');
+      const { error } = await sb.from('equipos').insert([{ sede_id, categoria, codigo_equipo, descripcion_tecnica, ubicacion_interna }]);
+      if (error) return alert(error.message);
+      alert('Equipo agregado.');
+      cargarCatalogosIniciales();
+    }
+
+    async function crearTecnico() {
+      const identificacion = document.getElementById('new_tec_id').value.trim();
+      const nombre_completo = document.getElementById('new_tec_nom').value.trim();
+      const cargo = document.getElementById('new_tec_car').value.trim();
+      if (!identificacion || !nombre_completo) return alert('Completa identificación y nombre del técnico.');
+      const { error } = await sb.from('tecnicos').insert([{ identificacion, nombre_completo, cargo }]);
+      if (error) return alert(error.message);
+      alert('Técnico registrado.');
+      cargarCatalogosIniciales();
+    }
+
+    async function guardarConfiguracionEmpresa() {
+      const nombre_empresa = document.getElementById('cfg_nombre').value.trim();
+      const nit = document.getElementById('cfg_nit').value.trim();
+      const representante_legal = document.getElementById('cfg_rep').value.trim();
+      const logoFile = document.getElementById('cfg_logo_file').files[0];
+      let logo_url = configEmpresa.logo_url;
+
+      if (logoFile) {
+        if (!['image/jpeg', 'image/png'].includes(logoFile.type)) return alert('Solo se permite PNG o JPG para el logo.');
+        const { blob } = await comprimirImagen(logoFile, 500, logoFile.type);
+        logo_url = await subirArchivoStorage(blob, 'logo_empresa', logoFile.type);
+      }
+
+      const { error } = await sb.from('configuracion_empresa').upsert({
+        id: 1, nombre_empresa, nit, representante_legal, logo_url
+      });
+      if (error) return alert(error.message);
+      document.getElementById('cfg_status').textContent = '✅ Configuración y logo actualizados.';
+      cargarCatalogosIniciales();
+    }
+
+    // =========================================================================
+    // GPS, IMÁGENES SEGURAS Y GENERACIÓN DE INFORME PDF
+    // =========================================================================
+    function obtenerGPS() {
+      const st = document.getElementById('gps_status');
+      if (!navigator.geolocation) return;
+      st.textContent = 'Obteniendo coordenadas...';
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          document.getElementById('latitud').value = p.coords.latitude.toFixed(6);
+          document.getElementById('longitud').value = p.coords.longitude.toFixed(6);
+          st.textContent = `✅ GPS capturado (precisión ~${Math.round(p.coords.accuracy)} m)`;
+        },
+        () => { st.textContent = '⚠️ Activa el GPS y permite ubicación en el navegador.'; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function previsualizar(input, imgId) {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        alert('Formato no permitido. Solo imágenes JPG, PNG o WEBP.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById(imgId);
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function comprimirImagen(file, maxW = 1024, mime = 'image/jpeg') {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.src = ev.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL(mime, 0.78);
+            canvas.toBlob((blob) => resolve({ blob, dataUrl }), mime, 0.78);
+          };
+        };
+      });
+    }
+
+    async function subirArchivoStorage(blob, prefijo, mime = 'image/jpeg') {
+      const ext = mime === 'image/png' ? 'png' : 'jpg';
+      const path = `${prefijo}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { error } = await sb.storage.from('fotos-mantenimiento').upload(path, blob, { contentType: mime });
+      if (error) throw new Error(error.message);
+      const { data } = sb.storage.from('fotos-mantenimiento').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function urlADataUrl(url) {
+      if (!url) return null;
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.readAsDataURL(blob);
+        });
+      } catch { return null; }
+    }
+
+    async function guardarYGenerarPDF() {
+      const entidadEl = document.getElementById('sel_entidad');
+      const sedeEl = document.getElementById('sel_sede');
+      const equipoEl = document.getElementById('sel_equipo');
+      const tecnicoEl = document.getElementById('sel_tecnico');
+      const tipo = document.getElementById('tipo_mantenimiento').value;
+      const estadoEq = document.getElementById('estado_equipo').value;
+      const latitud = document.getElementById('latitud').value;
+      const longitud = document.getElementById('longitud').value;
+      const descripcion = document.getElementById('descripcion_actividades').value.trim();
+      const hallazgos = document.getElementById('hallazgos').value.trim();
+      const fAntes = document.getElementById('foto_antes').files[0];
+      const fDespues = document.getElementById('foto_despues').files[0];
+
+      if (!entidadEl.value || !sedeEl.value || !equipoEl.value || !tecnicoEl.value || !descripcion || !fAntes || !fDespues) {
+        alert('Completa entidad, sede, equipo, técnico, descripción y ambas fotos (antes y después).');
+        return;
+      }
+
+      const btn = document.getElementById('btn_guardar');
+      const st = document.getElementById('estado_envio');
+      btn.disabled = true;
+
+      try {
+        st.textContent = '1/3 Optimizando evidencia fotográfica...';
+        const imgAntes = await comprimirImagen(fAntes);
+        const imgDespues = await comprimirImagen(fDespues);
+
+        st.textContent = '2/3 Subiendo fotos y guardando registro seguro...';
+        const urlAntes = await subirArchivoStorage(imgAntes.blob, 'antes');
+        const urlDespues = await subirArchivoStorage(imgDespues.blob, 'despues');
+        const { data: { user } } = await sb.auth.getUser();
+
+        const { data: rep, error } = await sb.from('reportes_mantenimiento').insert([{
+          entidad_id: entidadEl.value,
+          sede_id: sedeEl.value,
+          equipo_id: equipoEl.value,
+          tecnico_id: tecnicoEl.value,
+          tipo_mantenimiento: tipo,
+          estado_equipo: estadoEq,
+          latitud: latitud || 'No capturada',
+          longitud: longitud || 'No capturada',
+          descripcion_actividades: descripcion,
+          hallazgos_recomendaciones: hallazgos,
+          foto_antes_url: urlAntes,
+          foto_despues_url: urlDespues,
+          usuario_auth_id: user?.id
+        }]).select().single();
+
+        if (error) throw new Error(error.message);
+
+        st.textContent = '3/3 Generando informe PDF corporativo...';
+        const sedeObj = cacheSedes.find(s => s.id === sedeEl.value);
+        const equipoObj = cacheEquipos.find(e => e.id === equipoEl.value);
+        const logoDataUrl = await urlADataUrl(configEmpresa.logo_url);
+
+        construirPDF({
+          consecutivo: rep.id.slice(0, 8).toUpperCase(),
+          fecha: new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' }),
+          entidad: entidadEl.options[entidadEl.selectedIndex].text,
+          sede: `${sedeObj.codigo_sede} - ${sedeObj.nombre_sede}`,
+          direccion: `${sedeObj.direccion} (${sedeObj.ciudad})`,
+          equipo: `[${equipoObj.categoria}] ${equipoObj.codigo_equipo} - ${equipoObj.descripcion_tecnica}`,
+          ubicacionInterna: equipoObj.ubicacion_interna || 'N/A',
+          tecnico: tecnicoEl.options[tecnicoEl.selectedIndex].text,
+          tipo, estadoEq, latitud, longitud, descripcion, hallazgos,
+          imgAntes: imgAntes.dataUrl,
+          imgDespues: imgDespues.dataUrl,
+          logoDataUrl
+        });
+
+        st.textContent = '✅ ¡Informe guardado y PDF descargado correctamente!';
+        st.className = 'text-center text-xs font-bold text-emerald-700';
+      } catch (err) {
+        alert('Error: ' + err.message);
+        st.textContent = '❌ ' + err.message;
+        st.className = 'text-center text-xs font-bold text-red-600';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function construirPDF(d) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Encabezado con Logo si está configurado
+      doc.setFillColor(15, 61, 104);
+      doc.rect(0, 0, 210, 30, 'F');
+      if (d.logoDataUrl) {
+        try { doc.addImage(d.logoDataUrl, 14, 5, 22, 20); } catch {}
+      }
+      const xTitle = d.logoDataUrl ? 40 : 14;
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(configEmpresa.nombre_empresa.toUpperCase(), xTitle, 13);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`INFORME DE ACTIVIDADES - MANTENIMIENTO ${d.tipo.toUpperCase()} | ACTA No. ${d.consecutivo}`, xTitle, 21);
+
+      let y = 39;
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(9.5);
+
+      const fila = (etiqueta, valor) => {
+        doc.setFont('helvetica', 'bold');
+        doc.text(etiqueta, 14, y);
+        doc.setFont('helvetica', 'normal');
+        const lines = doc.splitTextToSize(String(valor), 142);
+        doc.text(lines, 54, y);
+        y += (lines.length * 5) + 2;
+      };
+
+      fila('Ciudad y Fecha:', `Bogotá D.C., ${d.fecha}`);
+      fila('Señores (Entidad):', d.entidad);
+      fila('Sede / Dirección:', `${d.sede} — ${d.direccion}`);
+      fila('Equipo Intervenido:', d.equipo);
+      fila('Ubicación Física:', `${d.ubicacionInterna} | GPS: ${d.latitud || 'N/A'}, ${d.longitud || 'N/A'}`);
+      fila('Técnico Ejecutor:', d.tecnico);
+      fila('Estado del Equipo:', d.estadoEq);
+
+      y += 3;
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 61, 104);
+      doc.text('DESCRIPCIÓN DE ACTIVIDADES REALIZADAS:', 14, y);
+      y += 5;
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'normal');
+      const obsLines = doc.splitTextToSize(d.descripcion, 182);
+      doc.text(obsLines, 14, y);
+      y += (obsLines.length * 4.8) + 5;
+
+      if (d.hallazgos) {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 61, 104);
+        doc.text('HALLAZGOS Y RECOMENDACIONES:', 14, y);
+        y += 5;
+        doc.setTextColor(30, 41, 59);
+        doc.setFont('helvetica', 'normal');
+        const halLines = doc.splitTextToSize(d.hallazgos, 182);
+        doc.text(halLines, 14, y);
+        y += (halLines.length * 4.8) + 6;
+      }
+
+      // Registro Fotográfico
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 61, 104);
+      doc.text('REGISTRO FOTOGRÁFICO DEL SERVICIO:', 14, y);
+      y += 5;
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text('ANTES DEL MANTENIMIENTO', 14, y + 3);
+      doc.text('DESPUÉS DEL MANTENIMIENTO', 110, y + 3);
+
+      doc.addImage(d.imgAntes, 'JPEG', 14, y + 6, 86, 60);
+      doc.addImage(d.imgDespues, 'JPEG', 110, y + 6, 86, 60);
+
+      // Firmas
+      const yFirma = y + 82;
+      doc.setDrawColor(100, 116, 139);
+      doc.line(14, yFirma, 90, yFirma);
+      doc.setFont('helvetica', 'bold');
+      doc.text(configEmpresa.representante_legal || 'Responsable Técnico', 14, yFirma + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(configEmpresa.nombre_empresa, 14, yFirma + 9);
+
+      doc.line(115, yFirma, 195, yFirma);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Recibido a Satisfacción', 115, yFirma + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Firma / Sello Entidad', 115, yFirma + 9);
+
+      doc.save(`Informe_${d.tipo}_${d.consecutivo}.pdf`);
+    }
+
+    function escaparHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
