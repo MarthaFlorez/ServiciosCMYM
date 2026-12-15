@@ -142,24 +142,25 @@
         <p id="gps_status" class="text-[11px] text-slate-500">Presiona Capturar GPS estando en la sede.</p>
       </section>
 
-      <!-- 4. Evidencia Fotográfica -->
+     <!-- 4. Evidencia Fotográfica -->
       <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <h2 class="text-xs font-bold text-[#0f3d68] uppercase tracking-wider border-b pb-2">
           4. Registro Fotográfico (Antes y Después)
         </h2>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Fotografía ANTES del mantenimiento *</label>
-          <input type="file" id="foto_antes" accept="image/jpeg,image/png,image/webp" capture="environment"
+          <input type="file" id="foto_antes" accept="image/*"
             onchange="previsualizar(this, 'prev_antes')" class="block w-full text-xs text-slate-500" />
           <img id="prev_antes" class="hidden mt-2 w-full h-44 object-cover rounded-lg border" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Fotografía DESPUÉS del mantenimiento *</label>
-          <input type="file" id="foto_despues" accept="image/jpeg,image/png,image/webp" capture="environment"
+          <input type="file" id="foto_despues" accept="image/*"
             onchange="previsualizar(this, 'prev_despues')" class="block w-full text-xs text-slate-500" />
           <img id="prev_despues" class="hidden mt-2 w-full h-44 object-cover rounded-lg border" />
         </div>
-      </section>
+      </section>  
+
 
       <!-- 5. Descripción Técnica -->
       <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
