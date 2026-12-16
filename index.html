@@ -520,6 +520,7 @@
     let usuarioActual = null;
     let rolActual = 'tecnico';
     let registroTecnicoActual = null;
+    let enRecuperacionClave = false;
     let configEmpresa = {
       nombre_empresa: 'CM & M SOLUCIONES ELECTROMECÁNICAS SAS',
       nit: '',
@@ -531,6 +532,20 @@
       firma_rep: { dibujado: false },
       firma_cliente: { dibujado: false }
     };
+
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        enRecuperacionClave = true;
+        if (session?.user) {
+          activarApp(session.user).then(() => {
+            cambiarTab('perfil');
+            const st = document.getElementById('perfil_pass_status');
+            st.textContent = 'Ingresa y confirma tu nueva contraseña aquí abajo.';
+            st.className = 'text-xs font-semibold text-red-700';
+          });
+        }
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', async () => {
       const hoy = new Date().toISOString().split('T')[0];
@@ -621,7 +636,9 @@
         ? 'max-w-xl mx-auto grid grid-cols-4 text-center text-[11px] font-semibold'
         : 'max-w-xl mx-auto grid grid-cols-2 text-center text-xs font-semibold';
 
-      if (esAdmin) {
+      if (enRecuperacionClave) {
+        cambiarTab('perfil');
+      } else if (esAdmin) {
         cambiarTab('asignacion');
       } else {
         cambiarTab('servicio');
@@ -726,6 +743,7 @@
         return;
       }
 
+      enRecuperacionClave = false;
       document.getElementById('perfil_nueva_pass').value = '';
       document.getElementById('perfil_confirm_pass').value = '';
       st.textContent = '✅ Contraseña actualizada correctamente.';
@@ -1051,4 +1069,442 @@
 
     async function crearEntidad() {
       if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
-      const nombre = document.
+      const nombre = document.getElementById('new_ent_nombre').value.trim();
+      const nit = document.getElementById('new_ent_nit').value.trim();
+      if (!nombre) return alert('Ingresa el nombre de la entidad.');
+      const { error } = await sb.from('entidades').insert([{ nombre, nit }]);
+      if (error) return alert(error.message);
+      document.getElementById('new_ent_nombre').value = '';
+      document.getElementById('new_ent_nit').value = '';
+      alert('Entidad agregada.');
+      cargarCatalogosIniciales();
+    }
+
+    async function crearSede() {
+      if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
+      const entidad_id = document.getElementById('cat_entidad_sede').value;
+      const codigo_sede = document.getElementById('new_sede_cod').value.trim();
+      const nombre_sede = document.getElementById('new_sede_nom').value.trim();
+      const direccion = document.getElementById('new_sede_dir').value.trim();
+      const ciudad = document.getElementById('new_sede_ciu').value.trim();
+      if (!entidad_id || !codigo_sede || !nombre_sede || !direccion) return alert('Completa todos los campos de la sede.');
+      const { error } = await sb.from('sedes').insert([{ entidad_id, codigo_sede, nombre_sede, direccion, ciudad }]);
+      if (error) return alert(error.message);
+      alert('Sede agregada.');
+      cargarCatalogosIniciales();
+    }
+
+    async function crearEquipo() {
+      if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
+      const sede_id = document.getElementById('cat_sede_equipo').value;
+      const categoria = document.getElementById('new_eq_cat').value;
+      const codigo_equipo = document.getElementById('new_eq_cod').value.trim();
+      const descripcion_tecnica = document.getElementById('new_eq_desc').value.trim();
+      const ubicacion_interna = document.getElementById('new_eq_ubi').value.trim();
+      if (!sede_id || !codigo_equipo || !descripcion_tecnica) return alert('Completa los datos del equipo.');
+      const { error } = await sb.from('equipos').insert([{ sede_id, categoria, codigo_equipo, descripcion_tecnica, ubicacion_interna }]);
+      if (error) return alert(error.message);
+      alert('Equipo agregado.');
+      cargarCatalogosIniciales();
+    }
+
+    async function crearTecnico() {
+      if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
+      const identificacion = document.getElementById('new_tec_id').value.trim();
+      const nombre_completo = document.getElementById('new_tec_nom').value.trim();
+      const correo = document.getElementById('new_tec_cor').value.trim().toLowerCase();
+      const telefono = document.getElementById('new_tec_tel').value.trim();
+      const cargo = document.getElementById('new_tec_car').value.trim() || 'Profesional Experto';
+      const rol = document.getElementById('new_tec_rol').value;
+      if (!identificacion || !nombre_completo) return alert('Completa identificación y nombre.');
+      const { error } = await sb.from('tecnicos').insert([{ identificacion, nombre_completo, correo: correo || null, telefono, cargo, rol }]);
+      if (error) return alert(error.message);
+      document.getElementById('new_tec_id').value = '';
+      document.getElementById('new_tec_nom').value = '';
+      document.getElementById('new_tec_cor').value = '';
+      document.getElementById('new_tec_tel').value = '';
+      alert('Registro guardado.');
+      cargarCatalogosIniciales();
+    }
+
+    async function guardarConfiguracionEmpresa() {
+      if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
+      const nombre_empresa = document.getElementById('cfg_nombre').value.trim();
+      const nit = document.getElementById('cfg_nit').value.trim();
+      const representante_legal = document.getElementById('cfg_rep').value.trim();
+      const logoFile = document.getElementById('cfg_logo_file').files[0];
+      let logo_url = configEmpresa.logo_url;
+
+      if (logoFile) {
+        if (!['image/jpeg', 'image/png'].includes(logoFile.type)) return alert('Solo se permite PNG o JPG para el logo.');
+        const { blob } = await comprimirImagen(logoFile, 500, logoFile.type);
+        logo_url = await subirArchivoStorage(blob, 'logo_empresa', logoFile.type);
+      }
+
+      const { error } = await sb.from('configuracion_empresa').upsert({
+        id: 1, nombre_empresa, nit, representante_legal, logo_url
+      });
+      if (error) return alert(error.message);
+      document.getElementById('cfg_status').textContent = '✅ Configuración y logo actualizados.';
+      cargarCatalogosIniciales();
+    }
+
+    // =========================================================================
+    // FIRMAS DIGITALES EN CANVAS
+    // =========================================================================
+    function inicializarCanvasFirma(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      let dibujando = false;
+
+      const obtenerCoordenadas = (evt) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      };
+
+      const empezar = (evt) => {
+        evt.preventDefault();
+        dibujando = true;
+        const pos = obtenerCoordenadas(evt);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+
+      const mover = (evt) => {
+        if (!dibujando) return;
+        evt.preventDefault();
+        const pos = obtenerCoordenadas(evt);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        estadoFirmas[canvasId].dibujado = true;
+      };
+
+      const terminar = () => {
+        dibujando = false;
+      };
+
+      canvas.addEventListener('mousedown', empezar);
+      canvas.addEventListener('mousemove', mover);
+      window.addEventListener('mouseup', terminar);
+
+      canvas.addEventListener('touchstart', empezar, { passive: false });
+      canvas.addEventListener('touchmove', mover, { passive: false });
+      window.addEventListener('touchend', terminar);
+    }
+
+    function limpiarFirma(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      estadoFirmas[canvasId].dibujado = false;
+    }
+
+    function obtenerDataUrlFirma(canvasId) {
+      if (!estadoFirmas[canvasId]?.dibujado) return null;
+      const canvas = document.getElementById(canvasId);
+      return canvas ? canvas.toDataURL('image/png') : null;
+    }
+
+    // =========================================================================
+    // GPS, FOTOS Y GENERACIÓN DE PDF
+    // =========================================================================
+    function obtenerGPS() {
+      const st = document.getElementById('gps_status');
+      if (!navigator.geolocation) return;
+      st.textContent = 'Obteniendo coordenadas...';
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          document.getElementById('latitud').value = p.coords.latitude.toFixed(6);
+          document.getElementById('longitud').value = p.coords.longitude.toFixed(6);
+          st.textContent = `✅ GPS capturado (precisión ~${Math.round(p.coords.accuracy)} m)`;
+        },
+        () => { st.textContent = '⚠️ Activa el GPS y permite ubicación en el navegador.'; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function previsualizar(input, imgId) {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Formato no permitido. Selecciona una imagen desde tu cámara o álbum.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById(imgId);
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function comprimirImagen(file, maxW = 1024, mime = 'image/jpeg') {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.src = ev.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL(mime, 0.78);
+            canvas.toBlob((blob) => resolve({ blob, dataUrl }), mime, 0.78);
+          };
+        };
+      });
+    }
+
+    async function subirArchivoStorage(blob, prefijo, mime = 'image/jpeg') {
+      const ext = mime === 'image/png' ? 'png' : 'jpg';
+      const path = `${prefijo}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      const { error } = await sb.storage.from('fotos-mantenimiento').upload(path, blob, { contentType: mime });
+      if (error) throw new Error(error.message);
+      const { data } = sb.storage.from('fotos-mantenimiento').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function urlADataUrl(url) {
+      if (!url) return null;
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.readAsDataURL(blob);
+        });
+      } catch { return null; }
+    }
+
+    async function guardarYGenerarPDF() {
+      const entidadEl = document.getElementById('sel_entidad');
+      const sedeEl = document.getElementById('sel_sede');
+      const equipoEl = document.getElementById('sel_equipo');
+      const tipo = document.getElementById('tipo_mantenimiento').value;
+      const estadoEq = document.getElementById('estado_equipo').value;
+      const latitud = document.getElementById('latitud').value;
+      const longitud = document.getElementById('longitud').value;
+      const descripcion = document.getElementById('descripcion_actividades').value.trim();
+      const hallazgos = document.getElementById('hallazgos').value.trim();
+      const recibidoPor = document.getElementById('recibido_por_nombre').value.trim();
+      const fAntes = document.getElementById('foto_antes').files[0];
+      const fDespues = document.getElementById('foto_despues').files[0];
+      const asignacionId = document.getElementById('asignacion_activa_id').value;
+
+      if (!registroTecnicoActual?.id) {
+        alert('Tu correo no está vinculado en la tabla de profesionales expertos. Pide al administrador que registre tu correo.');
+        return;
+      }
+
+      if (!entidadEl.value || !sedeEl.value || !equipoEl.value || !descripcion || !fAntes || !fDespues) {
+        alert('Completa entidad, sede, equipo, descripción y ambas fotos (antes y después).');
+        return;
+      }
+
+      if (!estadoFirmas.firma_cliente.dibujado) {
+        alert('Solicita la firma de Recibido a Satisfacción en el recuadro antes de generar el acta.');
+        return;
+      }
+
+      const btn = document.getElementById('btn_guardar');
+      const st = document.getElementById('estado_envio');
+      btn.disabled = true;
+
+      try {
+        st.textContent = '1/3 Optimizando evidencia fotográfica...';
+        const imgAntes = await comprimirImagen(fAntes);
+        const imgDespues = await comprimirImagen(fDespues);
+
+        st.textContent = '2/3 Subiendo fotos y guardando registro seguro...';
+        const urlAntes = await subirArchivoStorage(imgAntes.blob, 'antes');
+        const urlDespues = await subirArchivoStorage(imgDespues.blob, 'despues');
+        const { data: { user } } = await sb.auth.getUser();
+
+        const { data: rep, error } = await sb.from('reportes_mantenimiento').insert([{
+          entidad_id: entidadEl.value,
+          sede_id: sedeEl.value,
+          equipo_id: equipoEl.value,
+          tecnico_id: registroTecnicoActual.id,
+          tipo_mantenimiento: tipo,
+          estado_equipo: estadoEq,
+          latitud: latitud || 'No capturada',
+          longitud: longitud || 'No capturada',
+          descripcion_actividades: descripcion,
+          hallazgos_recomendaciones: hallazgos,
+          foto_antes_url: urlAntes,
+          foto_despues_url: urlDespues,
+          usuario_auth_id: user?.id
+        }]).select().single();
+
+        if (error) throw new Error(error.message);
+
+        if (asignacionId) {
+          await sb.from('asignaciones_servicio').update({ estado: 'Completado' }).eq('id', asignacionId);
+          document.getElementById('asignacion_activa_id').value = '';
+          cargarAsignaciones();
+        }
+
+        st.textContent = '3/3 Generando informe PDF corporativo...';
+        const sedeObj = cacheSedes.find(s => s.id === sedeEl.value);
+        const equipoObj = cacheEquipos.find(e => e.id === equipoEl.value);
+        const logoDataUrl = await urlADataUrl(configEmpresa.logo_url);
+        const firmaRepDataUrl = obtenerDataUrlFirma('firma_rep');
+        const firmaClienteDataUrl = obtenerDataUrlFirma('firma_cliente');
+
+        construirPDF({
+          consecutivo: rep.id.slice(0, 8).toUpperCase(),
+          fecha: new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' }),
+          entidad: entidadEl.options[entidadEl.selectedIndex].text,
+          sede: `${sedeObj.codigo_sede} - ${sedeObj.nombre_sede}`,
+          direccion: `${sedeObj.direccion} (${sedeObj.ciudad})`,
+          equipo: `[${equipoObj.categoria}] ${equipoObj.codigo_equipo} - ${equipoObj.descripcion_tecnica}`,
+          ubicacionInterna: equipoObj.ubicacion_interna || 'N/A',
+          tecnico: `${registroTecnicoActual.nombre_completo} (ID: ${registroTecnicoActual.identificacion})`,
+          recibidoPor,
+          tipo, estadoEq, latitud, longitud, descripcion, hallazgos,
+          imgAntes: imgAntes.dataUrl,
+          imgDespues: imgDespues.dataUrl,
+          logoDataUrl,
+          firmaRepDataUrl,
+          firmaClienteDataUrl
+        });
+
+        st.textContent = '✅ ¡Informe guardado y PDF descargado correctamente!';
+        st.className = 'text-center text-xs font-bold text-emerald-700';
+      } catch (err) {
+        alert('Error: ' + err.message);
+        st.textContent = '❌ ' + err.message;
+        st.className = 'text-center text-xs font-bold text-red-600';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function construirPDF(d) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFillColor(185, 28, 28);
+      doc.rect(0, 0, 210, 30, 'F');
+      if (d.logoDataUrl) {
+        try { doc.addImage(d.logoDataUrl, 14, 5, 22, 20); } catch {}
+      }
+      const xTitle = d.logoDataUrl ? 40 : 14;
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(configEmpresa.nombre_empresa.toUpperCase(), xTitle, 13);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`INFORME DE ACTIVIDADES - MANTENIMIENTO ${d.tipo.toUpperCase()} | ACTA No. ${d.consecutivo}`, xTitle, 21);
+
+      let y = 39;
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(9.5);
+
+      const fila = (etiqueta, valor) => {
+        doc.setFont('helvetica', 'bold');
+        doc.text(etiqueta, 14, y);
+        doc.setFont('helvetica', 'normal');
+        const lines = doc.splitTextToSize(String(valor), 140);
+        doc.text(lines, 56, y);
+        y += (lines.length * 5) + 2;
+      };
+
+      fila('Ciudad y Fecha:', `Bogotá D.C., ${d.fecha}`);
+      fila('Señores (Entidad):', d.entidad);
+      fila('Sede / Dirección:', `${d.sede} — ${d.direccion}`);
+      fila('Equipo Intervenido:', d.equipo);
+      fila('Ubicación Física:', `${d.ubicacionInterna} | GPS: ${d.latitud || 'N/A'}, ${d.longitud || 'N/A'}`);
+      fila('Profesional Experto:', d.tecnico);
+      fila('Estado del Equipo:', d.estadoEq);
+
+      y += 3;
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(185, 28, 28);
+      doc.text('DESCRIPCIÓN DE ACTIVIDADES REALIZADAS:', 14, y);
+      y += 5;
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'normal');
+      const obsLines = doc.splitTextToSize(d.descripcion, 182);
+      doc.text(obsLines, 14, y);
+      y += (obsLines.length * 4.8) + 5;
+
+      if (d.hallazgos) {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(185, 28, 28);
+        doc.text('HALLAZGOS Y RECOMENDACIONES:', 14, y);
+        y += 5;
+        doc.setTextColor(30, 41, 59);
+        doc.setFont('helvetica', 'normal');
+        const halLines = doc.splitTextToSize(d.hallazgos, 182);
+        doc.text(halLines, 14, y);
+        y += (halLines.length * 4.8) + 6;
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(185, 28, 28);
+      doc.text('REGISTRO FOTOGRÁFICO DEL SERVICIO:', 14, y);
+      y += 5;
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text('ANTES DEL MANTENIMIENTO', 14, y + 3);
+      doc.text('DESPUÉS DEL MANTENIMIENTO', 110, y + 3);
+
+      doc.addImage(d.imgAntes, 'JPEG', 14, y + 6, 86, 56);
+      doc.addImage(d.imgDespues, 'JPEG', 110, y + 6, 86, 56);
+
+      const yFirma = y + 84;
+      if (d.firmaRepDataUrl) {
+        try { doc.addImage(d.firmaRepDataUrl, 'PNG', 18, yFirma - 20, 62, 18); } catch {}
+      }
+      if (d.firmaClienteDataUrl) {
+        try { doc.addImage(d.firmaClienteDataUrl, 'PNG', 120, yFirma - 20, 62, 18); } catch {}
+      }
+
+      doc.setDrawColor(100, 116, 139);
+      doc.line(14, yFirma, 90, yFirma);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(30, 41, 59);
+      doc.text(configEmpresa.representante_legal || 'Representante Legal', 14, yFirma + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Representante Legal · ' + configEmpresa.nombre_empresa, 14, yFirma + 9);
+
+      doc.line(115, yFirma, 195, yFirma);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Recibido a Satisfacción', 115, yFirma + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(d.recibidoPor || 'Firma / Sello Entidad', 115, yFirma + 9);
+
+      doc.save(`Informe_${d.tipo}_${d.consecutivo}.pdf`);
+    }
+
+    function escaparHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
