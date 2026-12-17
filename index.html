@@ -70,7 +70,7 @@
     <main id="tab_asignacion" class="hidden max-w-xl mx-auto p-4 space-y-4">
       <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <h2 class="text-xs font-bold text-red-800 uppercase tracking-wider border-b pb-2">
-          📌 Asignación del Servicio a Profesional Experto
+          📌 Asignación del Servicio a Profesional de Ejecución
         </h2>
 
         <div>
@@ -99,10 +99,10 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Profesional Experto Asignado *</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Profesional de Ejecución Asignado *</label>
           <select id="adm_tecnico"
             class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-red-600 outline-none">
-            <option value="">Seleccione profesional experto...</option>
+            <option value="">Seleccione profesional...</option>
           </select>
         </div>
 
@@ -123,7 +123,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Instrucciones / Alcance para el Profesional Experto</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Instrucciones / Alcance para el Profesional</label>
           <textarea id="adm_obs" rows="3"
             placeholder="Ej: Revisar unidad condensadora piso 2, llevar repuestos y validar parámetros..."
             class="w-full p-2.5 border border-slate-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-red-600"></textarea>
@@ -150,7 +150,7 @@
     </main>
 
     <!-- =====================================================================
-         VISTA PROFESIONAL EXPERTO: EJECUCIÓN DE SERVICIO EN CAMPO
+         VISTA PROFESIONAL DE EJECUCIÓN: PESTAÑA 1 - SERVICIO
          ===================================================================== -->
     <main id="tab_servicio" class="hidden max-w-xl mx-auto p-4 space-y-4">
 
@@ -195,41 +195,15 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="block text-xs font-semibold text-slate-600">Equipo (A/A, Planta Eléctrica, UPS, etc.) *</label>
-            <button type="button" id="btn_toggle_nuevo_equipo" onclick="toggleNuevoEquipoTecnico()" disabled
-              class="text-[11px] font-bold text-red-700 hover:underline disabled:text-slate-400 disabled:no-underline">
-              + Agregar equipo nuevo
+            <button type="button" onclick="cambiarTab('equipos_pro')"
+              class="text-[11px] font-bold text-red-700 hover:underline">
+              ¿No está? Ir a Equipos
             </button>
           </div>
           <select id="sel_equipo" disabled
             class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:ring-2 focus:ring-red-600 outline-none">
             <option value="">Primero seleccione sede...</option>
           </select>
-        </div>
-
-        <div id="box_nuevo_equipo_tecnico" class="hidden bg-red-50/70 border border-red-200 rounded-xl p-3 space-y-2">
-          <p class="text-[11px] font-bold text-red-800 uppercase">Registrar Equipo Nuevo en esta Sede</p>
-          <select id="tec_eq_cat" class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white">
-            <option value="Aire Acondicionado">Aire Acondicionado</option>
-            <option value="Planta Eléctrica">Planta Eléctrica</option>
-            <option value="UPS">UPS</option>
-            <option value="Otro">Otro Equipo Electromecánico</option>
-          </select>
-          <input type="text" id="tec_eq_cod" placeholder="Código / Placa del Equipo (Ej: AA-03, UPS-01) *"
-            class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white" />
-          <input type="text" id="tec_eq_desc" placeholder="Marca, tipo y capacidad (Ej: Carrier 36.000 BTU) *"
-            class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white" />
-          <input type="text" id="tec_eq_ubi" placeholder="Ubicación interna (Ej: Cuarto técnico, Piso 3)"
-            class="w-full p-2 border border-slate-300 rounded-lg text-xs bg-white" />
-          <div class="flex gap-2 pt-1">
-            <button type="button" onclick="crearEquipoDesdeTecnico()"
-              class="flex-1 bg-red-700 hover:bg-red-800 text-white text-xs font-bold py-2 rounded-lg">
-              Guardar y Seleccionar Equipo
-            </button>
-            <button type="button" onclick="toggleNuevoEquipoTecnico(false)"
-              class="px-3 py-2 bg-white border border-slate-300 text-slate-600 text-xs font-semibold rounded-lg">
-              Cancelar
-            </button>
-          </div>
         </div>
       </section>
 
@@ -240,7 +214,7 @@
         </h2>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Profesional Experto Ejecutor</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Profesional Ejecutor</label>
           <input type="text" id="tec_nombre_readonly" readonly
             class="w-full p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-100 text-slate-700 font-medium" />
         </div>
@@ -328,15 +302,15 @@
 
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-slate-700">Firma Representante Legal</label>
-            <button type="button" onclick="limpiarFirma('firma_rep')"
+            <label class="text-xs font-semibold text-slate-700">Firma Profesional Ejecutor</label>
+            <button type="button" onclick="limpiarFirma('firma_ejecutor')"
               class="text-[11px] font-semibold text-red-700 hover:underline">
               Limpiar
             </button>
           </div>
-          <canvas id="firma_rep" width="440" height="120"
+          <canvas id="firma_ejecutor" width="440" height="120"
             class="w-full h-28 bg-slate-50 border border-slate-300 rounded-lg touch-none cursor-crosshair"></canvas>
-          <p class="text-[11px] text-slate-500">Firma en pantalla para el Representante Legal del acta.</p>
+          <p class="text-[11px] text-slate-500">Firma en pantalla de quien ejecuta el mantenimiento.</p>
         </div>
 
         <div class="space-y-2 pt-2 border-t border-slate-100">
@@ -361,6 +335,68 @@
       </button>
       <p id="estado_envio" class="text-center text-xs font-semibold"></p>
     </main>
+
+    <!-- =====================================================================
+         VISTA PROFESIONAL DE EJECUCIÓN: PESTAÑA 2 - AGREGAR EQUIPOS
+         ===================================================================== -->
+    <section id="tab_equipos_pro" class="hidden max-w-xl mx-auto p-4 space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-xs font-bold text-red-800 uppercase tracking-wider border-b pb-2">
+          🔧 Registrar Equipo Nuevo en Sitio
+        </h2>
+        <p class="text-[11px] text-slate-500">
+          Selecciona la entidad y la sede para consultar los equipos registrados o agregar uno nuevo. Luego podrás elegirlo en la pestaña <strong>Servicio</strong>.
+        </p>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Entidad / Cliente *</label>
+          <select id="pro_eq_entidad" onchange="cargarSedesEquipoPro()"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-red-600 outline-none">
+            <option value="">Seleccione una entidad...</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Sede *</label>
+          <select id="pro_eq_sede" onchange="cargarListaEquiposPro()" disabled
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:ring-2 focus:ring-red-600 outline-none">
+            <option value="">Primero seleccione entidad...</option>
+          </select>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría *</label>
+            <select id="pro_eq_cat" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="Aire Acondicionado">Aire Acondicionado</option>
+              <option value="Planta Eléctrica">Planta Eléctrica</option>
+              <option value="UPS">UPS</option>
+              <option value="Otro">Otro Equipo Electromecánico</option>
+            </select>
+          </div>
+          <input type="text" id="pro_eq_cod" placeholder="Código / Placa del Equipo (Ej: AA-03, UPS-01) *"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          <input type="text" id="pro_eq_desc" placeholder="Marca, tipo y capacidad (Ej: Carrier 36.000 BTU) *"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          <input type="text" id="pro_eq_ubi" placeholder="Ubicación interna (Ej: Cuarto técnico, Piso 3)"
+            class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          <button type="button" onclick="crearEquipoDesdePestanaPro()"
+            class="w-full bg-red-700 hover:bg-red-800 text-white text-xs font-bold py-3 rounded-lg">
+            ➕ Agregar Equipo a esta Sede
+          </button>
+          <p id="pro_eq_status" class="text-center text-xs font-semibold"></p>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-2">
+        <h3 class="text-xs font-bold text-red-800 uppercase tracking-wider border-b pb-2">
+          Equipos Registrados en la Sede Seleccionada
+        </h3>
+        <div id="lista_equipos_pro" class="space-y-2 text-xs text-slate-500">
+          <p>Selecciona entidad y sede para ver sus equipos.</p>
+        </div>
+      </div>
+    </section>
 
     <!-- =====================================================================
          VISTA ADMINISTRADOR: PESTAÑA 2 - CATÁLOGOS
@@ -399,17 +435,17 @@
       </div>
 
       <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
-        <h3 class="text-xs font-bold text-red-800 uppercase">Registrar Profesional Experto / Usuario y Rol</h3>
+        <h3 class="text-xs font-bold text-red-800 uppercase">Registrar Profesional de Ejecución / Usuario y Rol</h3>
         <input type="text" id="new_tec_id" placeholder="Cédula / Identificación" class="w-full p-2 border rounded text-sm" />
         <input type="text" id="new_tec_nom" placeholder="Nombre completo" class="w-full p-2 border rounded text-sm" />
         <input type="email" id="new_tec_cor" placeholder="Correo electrónico (Ej: servicios@cmymsoluciones.com)" class="w-full p-2 border rounded text-sm" />
         <input type="text" id="new_tec_tel" placeholder="Celular / Teléfono" class="w-full p-2 border rounded text-sm" />
-        <input type="text" id="new_tec_car" value="Profesional Experto" placeholder="Cargo" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_tec_car" value="Profesional de Ejecución" placeholder="Cargo" class="w-full p-2 border rounded text-sm" />
         <select id="new_tec_rol" class="w-full p-2 border rounded text-sm bg-white">
-          <option value="tecnico">Rol: Profesional Experto</option>
+          <option value="tecnico">Rol: Profesional de Ejecución</option>
           <option value="admin">Rol: Administrador</option>
         </select>
-        <button onclick="crearTecnico()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Profesional Experto</button>
+        <button onclick="crearTecnico()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Profesional</button>
       </div>
     </section>
 
@@ -444,11 +480,21 @@
     </section>
 
     <!-- =====================================================================
-         PESTAÑA PERFIL (TODOS LOS USUARIOS): CELULAR Y CONTRASEÑA
+         PESTAÑA PERFIL (TODOS LOS USUARIOS): IDENTIDAD, CELULAR Y CONTRASEÑA
          ===================================================================== -->
     <section id="tab_perfil" class="hidden max-w-xl mx-auto p-4 space-y-4">
       <div class="bg-white p-4 rounded-xl shadow-sm border space-y-3">
-        <h3 class="text-xs font-bold text-red-800 uppercase border-b pb-2">👤 Mi Perfil y Celular</h3>
+        <h3 class="text-xs font-bold text-red-800 uppercase border-b pb-2">👤 Mi Perfil y Datos de Contacto</h3>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre completo</label>
+          <input type="text" id="perfil_nombre" readonly
+            class="w-full p-2 border rounded text-sm bg-slate-100 text-slate-700 font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Identificación / Cédula</label>
+          <input type="text" id="perfil_identificacion" readonly
+            class="w-full p-2 border rounded text-sm bg-slate-100 text-slate-700 font-medium" />
+        </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Correo electrónico</label>
           <input type="text" id="perfil_correo" readonly
@@ -495,6 +541,9 @@
         <button onclick="cambiarTab('servicio')" id="nav_servicio" class="hidden py-3 text-red-700 border-t-2 border-red-700">
           📋 Servicio
         </button>
+        <button onclick="cambiarTab('equipos_pro')" id="nav_equipos_pro" class="hidden py-3 text-slate-500">
+          🔧 Equipos
+        </button>
         <button onclick="cambiarTab('catalogos')" id="nav_catalogos" class="py-3 text-slate-500">
           🏢 Catálogos
         </button>
@@ -529,7 +578,7 @@
     };
 
     const estadoFirmas = {
-      firma_rep: { dibujado: false },
+      firma_ejecutor: { dibujado: false },
       firma_cliente: { dibujado: false }
     };
 
@@ -552,7 +601,7 @@
       const admFecha = document.getElementById('adm_fecha');
       if (admFecha) admFecha.value = hoy;
 
-      inicializarCanvasFirma('firma_rep');
+      inicializarCanvasFirma('firma_ejecutor');
       inicializarCanvasFirma('firma_cliente');
 
       const { data: { session } } = await sb.auth.getSession();
@@ -623,6 +672,7 @@
       const esAdmin = rolActual === 'admin';
       const btnAsig = document.getElementById('nav_asignacion');
       const btnServ = document.getElementById('nav_servicio');
+      const btnEqPro = document.getElementById('nav_equipos_pro');
       const btnCat = document.getElementById('nav_catalogos');
       const btnEmp = document.getElementById('nav_empresa');
       const navGrid = document.getElementById('nav_grid');
@@ -631,10 +681,11 @@
       btnCat.classList.toggle('hidden', !esAdmin);
       btnEmp.classList.toggle('hidden', !esAdmin);
       btnServ.classList.toggle('hidden', esAdmin);
+      btnEqPro.classList.toggle('hidden', esAdmin);
 
       navGrid.className = esAdmin
         ? 'max-w-xl mx-auto grid grid-cols-4 text-center text-[11px] font-semibold'
-        : 'max-w-xl mx-auto grid grid-cols-2 text-center text-xs font-semibold';
+        : 'max-w-xl mx-auto grid grid-cols-3 text-center text-xs font-semibold';
 
       if (enRecuperacionClave) {
         cambiarTab('perfil');
@@ -649,11 +700,15 @@
             : usuarioActual.email;
       }
 
+      document.getElementById('perfil_nombre').value =
+        registroTecnicoActual?.nombre_completo || 'Sin nombre registrado en catálogo';
+      document.getElementById('perfil_identificacion').value =
+        registroTecnicoActual?.identificacion || 'Sin identificación registrada';
       document.getElementById('perfil_correo').value = usuarioActual.email || '';
       document.getElementById('perfil_celular').value =
         registroTecnicoActual?.telefono || usuarioActual.user_metadata?.celular || '';
 
-      const etiquetaRol = esAdmin ? 'Administrador' : 'Profesional Experto';
+      const etiquetaRol = esAdmin ? 'Administrador' : 'Profesional de Ejecución';
       document.getElementById('user_badge').textContent = `${usuarioActual.email} · ${etiquetaRol}`;
     }
 
@@ -666,10 +721,10 @@
     }
 
     function cambiarTab(tab) {
-      if (rolActual === 'admin' && tab === 'servicio') tab = 'asignacion';
-      if (rolActual !== 'admin' && !['servicio', 'perfil'].includes(tab)) tab = 'servicio';
+      if (rolActual === 'admin' && ['servicio', 'equipos_pro'].includes(tab)) tab = 'asignacion';
+      if (rolActual !== 'admin' && !['servicio', 'equipos_pro', 'perfil'].includes(tab)) tab = 'servicio';
 
-      ['asignacion', 'servicio', 'catalogos', 'empresa', 'perfil'].forEach(t => {
+      ['asignacion', 'servicio', 'equipos_pro', 'catalogos', 'empresa', 'perfil'].forEach(t => {
         const panel = document.getElementById(`tab_${t}`);
         if (panel) panel.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`nav_${t}`);
@@ -693,9 +748,7 @@
         return;
       }
 
-      const { error: metaError } = await sb.auth.updateUser({
-        data: { celular }
-      });
+      const { error: metaError } = await sb.auth.updateUser({ data: { celular } });
       if (metaError) {
         st.textContent = 'Error: ' + metaError.message;
         st.className = 'text-xs font-semibold text-red-600';
@@ -774,14 +827,17 @@
 
       const selEnt = document.getElementById('sel_entidad');
       const admEnt = document.getElementById('adm_entidad');
+      const proEqEnt = document.getElementById('pro_eq_entidad');
       const catEnt = document.getElementById('cat_entidad_sede');
       selEnt.innerHTML = '<option value="">Seleccione una entidad...</option>';
       admEnt.innerHTML = '<option value="">Seleccione una entidad...</option>';
+      proEqEnt.innerHTML = '<option value="">Seleccione una entidad...</option>';
       catEnt.innerHTML = '<option value="">Seleccione entidad...</option>';
       (entidades || []).forEach(e => {
         const opt = `<option value="${e.id}">${escaparHTML(e.nombre)}</option>`;
         selEnt.innerHTML += opt;
         admEnt.innerHTML += opt;
+        proEqEnt.innerHTML += opt;
         catEnt.innerHTML += opt;
       });
 
@@ -792,15 +848,106 @@
       });
 
       const admTec = document.getElementById('adm_tecnico');
-      admTec.innerHTML = '<option value="">Seleccione profesional experto...</option>';
+      admTec.innerHTML = '<option value="">Seleccione profesional...</option>';
       (tecnicos || []).forEach(t => {
-        const rolEtiqueta = (t.rol || '').toLowerCase() === 'admin' ? 'Admin' : 'Profesional Experto';
+        const rolEtiqueta = (t.rol || '').toLowerCase() === 'admin' ? 'Admin' : 'Profesional de Ejecución';
         admTec.innerHTML += `<option value="${t.id}">${escaparHTML(t.nombre_completo)} (${rolEtiqueta})</option>`;
       });
 
       aplicarPermisosInterfaz();
     }
 
+    // =========================================================================
+    // PESTAÑA EQUIPOS DEL PROFESIONAL DE EJECUCIÓN
+    // =========================================================================
+    async function cargarSedesEquipoPro() {
+      const entidadId = document.getElementById('pro_eq_entidad').value;
+      const selSede = document.getElementById('pro_eq_sede');
+      document.getElementById('lista_equipos_pro').innerHTML = '<p>Selecciona una sede para ver sus equipos.</p>';
+
+      if (!entidadId) {
+        selSede.innerHTML = '<option value="">Primero seleccione entidad...</option>';
+        selSede.disabled = true;
+        return;
+      }
+
+      const { data } = await sb.from('sedes').select('*').eq('entidad_id', entidadId).order('nombre_sede');
+      selSede.innerHTML = '<option value="">Seleccione sede...</option>';
+      (data || []).forEach(s => {
+        selSede.innerHTML += `<option value="${s.id}">[${escaparHTML(s.codigo_sede)}] ${escaparHTML(s.nombre_sede)}</option>`;
+      });
+      selSede.disabled = false;
+      selSede.classList.remove('bg-slate-50');
+    }
+
+    async function cargarListaEquiposPro() {
+      const sedeId = document.getElementById('pro_eq_sede').value;
+      const cont = document.getElementById('lista_equipos_pro');
+      if (!sedeId) {
+        cont.innerHTML = '<p>Selecciona una sede para ver sus equipos.</p>';
+        return;
+      }
+
+      const { data } = await sb.from('equipos').select('*').eq('sede_id', sedeId).order('codigo_equipo');
+      if (!data || !data.length) {
+        cont.innerHTML = '<p class="text-slate-400">No hay equipos registrados aún en esta sede.</p>';
+        return;
+      }
+
+      cont.innerHTML = data.map(eq => `
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50">
+          <p class="font-bold text-slate-800">[${escaparHTML(eq.categoria)}] ${escaparHTML(eq.codigo_equipo)}</p>
+          <p class="text-[11px] text-slate-600">${escaparHTML(eq.descripcion_tecnica)}</p>
+          ${eq.ubicacion_interna ? `<p class="text-[11px] text-slate-500">Ubicación: ${escaparHTML(eq.ubicacion_interna)}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function crearEquipoDesdePestanaPro() {
+      const sede_id = document.getElementById('pro_eq_sede').value;
+      const categoria = document.getElementById('pro_eq_cat').value;
+      const codigo_equipo = document.getElementById('pro_eq_cod').value.trim();
+      const descripcion_tecnica = document.getElementById('pro_eq_desc').value.trim();
+      const ubicacion_interna = document.getElementById('pro_eq_ubi').value.trim();
+      const st = document.getElementById('pro_eq_status');
+      st.textContent = '';
+
+      if (!sede_id) {
+        st.textContent = 'Primero selecciona la Entidad y la Sede.';
+        st.className = 'text-center text-xs font-semibold text-red-600';
+        return;
+      }
+      if (!codigo_equipo || !descripcion_tecnica) {
+        st.textContent = 'Ingresa código/placa y descripción del equipo.';
+        st.className = 'text-center text-xs font-semibold text-red-600';
+        return;
+      }
+
+      const { error } = await sb
+        .from('equipos')
+        .insert([{ sede_id, categoria, codigo_equipo, descripcion_tecnica, ubicacion_interna }]);
+
+      if (error) {
+        st.textContent = '❌ ' + error.message;
+        st.className = 'text-center text-xs font-semibold text-red-600';
+        return;
+      }
+
+      document.getElementById('pro_eq_cod').value = '';
+      document.getElementById('pro_eq_desc').value = '';
+      document.getElementById('pro_eq_ubi').value = '';
+      st.textContent = '✅ Equipo agregado. Ya puedes elegirlo en la pestaña Servicio.';
+      st.className = 'text-center text-xs font-semibold text-emerald-700';
+
+      await cargarListaEquiposPro();
+      if (document.getElementById('sel_sede').value === sede_id) {
+        await mostrarDireccionYCargarEquipos();
+      }
+    }
+
+    // =========================================================================
+    // ASIGNACIÓN DE SERVICIOS (ADMINISTRADOR)
+    // =========================================================================
     async function cargarSedesAdmin() {
       const entidadId = document.getElementById('adm_entidad').value;
       const selSede = document.getElementById('adm_sede');
@@ -865,7 +1012,7 @@
       const st = document.getElementById('adm_asig_status');
 
       if (!entidad_id || !sede_id || !tecnico_id) {
-        return alert('Selecciona Entidad, Sede y Profesional Experto asignado.');
+        return alert('Selecciona Entidad, Sede y Profesional de Ejecución asignado.');
       }
 
       const { error } = await sb.from('asignaciones_servicio').insert([{
@@ -915,7 +1062,7 @@
           <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-start justify-between gap-2">
             <div>
               <p class="font-bold text-slate-800">${escaparHTML(a.entidades?.nombre || '')} — ${escaparHTML(a.sedes?.nombre_sede || '')}</p>
-              <p class="text-[11px] text-slate-600">Profesional Experto: <strong>${escaparHTML(a.tecnicos?.nombre_completo || '')}</strong> · ${escaparHTML(a.tipo_mantenimiento)} · ${escaparHTML(a.fecha_programada || '')}</p>
+              <p class="text-[11px] text-slate-600">Profesional: <strong>${escaparHTML(a.tecnicos?.nombre_completo || '')}</strong> · ${escaparHTML(a.tipo_mantenimiento)} · ${escaparHTML(a.fecha_programada || '')}</p>
               ${a.observaciones_admin ? `<p class="text-[11px] text-slate-500 mt-0.5">${escaparHTML(a.observaciones_admin)}</p>` : ''}
             </div>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.estado === 'Completado' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
@@ -972,13 +1119,10 @@
       const entidadId = document.getElementById('sel_entidad').value;
       const selSede = document.getElementById('sel_sede');
       const selEquipo = document.getElementById('sel_equipo');
-      const btnNuevoEq = document.getElementById('btn_toggle_nuevo_equipo');
       document.getElementById('info_direccion').classList.add('hidden');
-      toggleNuevoEquipoTecnico(false);
 
       selEquipo.innerHTML = '<option value="">Primero seleccione sede...</option>';
       selEquipo.disabled = true;
-      btnNuevoEq.disabled = true;
 
       if (!entidadId) {
         selSede.innerHTML = '<option value="">Primero seleccione entidad...</option>';
@@ -1000,8 +1144,6 @@
       const sedeId = document.getElementById('sel_sede').value;
       const infoDir = document.getElementById('info_direccion');
       const selEquipo = document.getElementById('sel_equipo');
-      const btnNuevoEq = document.getElementById('btn_toggle_nuevo_equipo');
-      toggleNuevoEquipoTecnico(false);
 
       const sede = cacheSedes.find(s => s.id === sedeId);
       if (sede) {
@@ -1013,7 +1155,6 @@
 
       if (!sedeId) {
         selEquipo.disabled = true;
-        btnNuevoEq.disabled = true;
         return;
       }
 
@@ -1025,46 +1166,6 @@
       });
       selEquipo.disabled = false;
       selEquipo.classList.remove('bg-slate-50');
-      btnNuevoEq.disabled = false;
-    }
-
-    function toggleNuevoEquipoTecnico(forzar) {
-      const box = document.getElementById('box_nuevo_equipo_tecnico');
-      if (typeof forzar === 'boolean') {
-        box.classList.toggle('hidden', !forzar);
-      } else {
-        box.classList.toggle('hidden');
-      }
-    }
-
-    async function crearEquipoDesdeTecnico() {
-      const sede_id = document.getElementById('sel_sede').value;
-      const categoria = document.getElementById('tec_eq_cat').value;
-      const codigo_equipo = document.getElementById('tec_eq_cod').value.trim();
-      const descripcion_tecnica = document.getElementById('tec_eq_desc').value.trim();
-      const ubicacion_interna = document.getElementById('tec_eq_ubi').value.trim();
-
-      if (!sede_id) return alert('Primero selecciona la entidad y la sede.');
-      if (!codigo_equipo || !descripcion_tecnica) return alert('Ingresa código/placa y descripción del equipo nuevo.');
-
-      const { data, error } = await sb
-        .from('equipos')
-        .insert([{ sede_id, categoria, codigo_equipo, descripcion_tecnica, ubicacion_interna }])
-        .select()
-        .single();
-
-      if (error) return alert('No se pudo agregar el equipo: ' + error.message);
-
-      document.getElementById('tec_eq_cod').value = '';
-      document.getElementById('tec_eq_desc').value = '';
-      document.getElementById('tec_eq_ubi').value = '';
-      toggleNuevoEquipoTecnico(false);
-
-      await mostrarDireccionYCargarEquipos();
-      if (data?.id) {
-        document.getElementById('sel_equipo').value = data.id;
-      }
-      alert('Equipo nuevo registrado en la sede y seleccionado.');
     }
 
     async function crearEntidad() {
@@ -1114,7 +1215,7 @@
       const nombre_completo = document.getElementById('new_tec_nom').value.trim();
       const correo = document.getElementById('new_tec_cor').value.trim().toLowerCase();
       const telefono = document.getElementById('new_tec_tel').value.trim();
-      const cargo = document.getElementById('new_tec_car').value.trim() || 'Profesional Experto';
+      const cargo = document.getElementById('new_tec_car').value.trim() || 'Profesional de Ejecución';
       const rol = document.getElementById('new_tec_rol').value;
       if (!identificacion || !nombre_completo) return alert('Completa identificación y nombre.');
       const { error } = await sb.from('tecnicos').insert([{ identificacion, nombre_completo, correo: correo || null, telefono, cargo, rol }]);
@@ -1312,7 +1413,7 @@
       const asignacionId = document.getElementById('asignacion_activa_id').value;
 
       if (!registroTecnicoActual?.id) {
-        alert('Tu correo no está vinculado en la tabla de profesionales expertos. Pide al administrador que registre tu correo.');
+        alert('Tu correo no está vinculado en la tabla de profesionales. Pide al administrador que registre tu correo.');
         return;
       }
 
@@ -1368,7 +1469,7 @@
         const sedeObj = cacheSedes.find(s => s.id === sedeEl.value);
         const equipoObj = cacheEquipos.find(e => e.id === equipoEl.value);
         const logoDataUrl = await urlADataUrl(configEmpresa.logo_url);
-        const firmaRepDataUrl = obtenerDataUrlFirma('firma_rep');
+        const firmaEjecutorDataUrl = obtenerDataUrlFirma('firma_ejecutor');
         const firmaClienteDataUrl = obtenerDataUrlFirma('firma_cliente');
 
         construirPDF({
@@ -1379,13 +1480,14 @@
           direccion: `${sedeObj.direccion} (${sedeObj.ciudad})`,
           equipo: `[${equipoObj.categoria}] ${equipoObj.codigo_equipo} - ${equipoObj.descripcion_tecnica}`,
           ubicacionInterna: equipoObj.ubicacion_interna || 'N/A',
-          tecnico: `${registroTecnicoActual.nombre_completo} (ID: ${registroTecnicoActual.identificacion})`,
+          profesionalNombre: registroTecnicoActual.nombre_completo,
+          profesionalId: registroTecnicoActual.identificacion,
           recibidoPor,
           tipo, estadoEq, latitud, longitud, descripcion, hallazgos,
           imgAntes: imgAntes.dataUrl,
           imgDespues: imgDespues.dataUrl,
           logoDataUrl,
-          firmaRepDataUrl,
+          firmaEjecutorDataUrl,
           firmaClienteDataUrl
         });
 
@@ -1426,8 +1528,8 @@
         doc.setFont('helvetica', 'bold');
         doc.text(etiqueta, 14, y);
         doc.setFont('helvetica', 'normal');
-        const lines = doc.splitTextToSize(String(valor), 140);
-        doc.text(lines, 56, y);
+        const lines = doc.splitTextToSize(String(valor), 138);
+        doc.text(lines, 58, y);
         y += (lines.length * 5) + 2;
       };
 
@@ -1436,7 +1538,7 @@
       fila('Sede / Dirección:', `${d.sede} — ${d.direccion}`);
       fila('Equipo Intervenido:', d.equipo);
       fila('Ubicación Física:', `${d.ubicacionInterna} | GPS: ${d.latitud || 'N/A'}, ${d.longitud || 'N/A'}`);
-      fila('Profesional Experto:', d.tecnico);
+      fila('Profesional Ejecutor:', `${d.profesionalNombre} (ID: ${d.profesionalId})`);
       fila('Estado del Equipo:', d.estadoEq);
 
       y += 3;
@@ -1475,8 +1577,8 @@
       doc.addImage(d.imgDespues, 'JPEG', 110, y + 6, 86, 56);
 
       const yFirma = y + 84;
-      if (d.firmaRepDataUrl) {
-        try { doc.addImage(d.firmaRepDataUrl, 'PNG', 18, yFirma - 20, 62, 18); } catch {}
+      if (d.firmaEjecutorDataUrl) {
+        try { doc.addImage(d.firmaEjecutorDataUrl, 'PNG', 18, yFirma - 20, 62, 18); } catch {}
       }
       if (d.firmaClienteDataUrl) {
         try { doc.addImage(d.firmaClienteDataUrl, 'PNG', 120, yFirma - 20, 62, 18); } catch {}
@@ -1487,9 +1589,9 @@
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(30, 41, 59);
-      doc.text(configEmpresa.representante_legal || 'Representante Legal', 14, yFirma + 5);
+      doc.text(d.profesionalNombre || 'Profesional Ejecutor', 14, yFirma + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text('Representante Legal · ' + configEmpresa.nombre_empresa, 14, yFirma + 9);
+      doc.text(`Profesional Ejecutor · ID: ${d.profesionalId || 'N/A'}`, 14, yFirma + 9);
 
       doc.line(115, yFirma, 195, yFirma);
       doc.setFont('helvetica', 'bold');
