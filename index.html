@@ -870,7 +870,7 @@
         ? new Date(r.created_at).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' })
         : new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
 
-      construirPDF({
+      await construirPDF({
         consecutivo: String(r.id || '').slice(0, 8).toUpperCase() || 'ACTA',
         fecha: fechaDoc,
         entidad: r.entidades?.nombre || 'Entidad',
@@ -1699,7 +1699,7 @@
         const firmaEjecutorDataUrl = obtenerDataUrlFirma('firma_ejecutor');
         const firmaClienteDataUrl = obtenerDataUrlFirma('firma_cliente');
 
-        construirPDF({
+        await construirPDF({
           consecutivo: rep.id.slice(0, 8).toUpperCase(),
           fecha: new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' }),
           entidad: entidadEl.options[entidadEl.selectedIndex].text,
@@ -1729,34 +1729,78 @@
       }
     }
 
-    function construirPDF(d) {
+    function obtenerDimensionesLogo(dataUrl, maxW = 46, maxH = 18) {
+      return new Promise((resolve) => {
+        if (!dataUrl) return resolve(null);
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth || img.width || 1;
+          const h = img.naturalHeight || img.height || 1;
+          const scale = Math.min(maxW / w, maxH / h);
+          resolve({
+            w: Number((w * scale).toFixed(2)),
+            h: Number((h * scale).toFixed(2))
+          });
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+
+    async function construirPDF(d) {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
 
-      doc.setFillColor(185, 28, 28);
-      doc.rect(0, 0, 210, 30, 'F');
+      const rojo = [185, 28, 28];
+      const oscuro = [30, 41, 59];
+      const gris = [100, 116, 139];
+
+      // Franja roja superior y encabezado claro para que el logo conserve su contraste
+      doc.setFillColor(...rojo);
+      doc.rect(0, 0, 210, 4, 'F');
+
+      let logoDim = null;
       if (d.logoDataUrl) {
-        try { doc.addImage(d.logoDataUrl, 14, 5, 22, 20); } catch {}
+        logoDim = await obtenerDimensionesLogo(d.logoDataUrl, 48, 17);
       }
-      const xTitle = d.logoDataUrl ? 40 : 14;
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(13);
+
+      const xTitle = logoDim ? (14 + logoDim.w + 5) : 14;
+      if (d.logoDataUrl && logoDim) {
+        const yLogo = 7 + ((17 - logoDim.h) / 2);
+        try {
+          doc.addImage(d.logoDataUrl, 14, yLogo, logoDim.w, logoDim.h);
+        } catch {}
+      }
+
+      doc.setTextColor(...rojo);
+      doc.setFontSize(12.5);
       doc.setFont('helvetica', 'bold');
       doc.text(configEmpresa.nombre_empresa.toUpperCase(), xTitle, 13);
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`INFORME DE ACTIVIDADES - MANTENIMIENTO ${d.tipo.toUpperCase()} | ACTA No. ${d.consecutivo}`, xTitle, 21);
 
-      let y = 39;
-      doc.setTextColor(30, 41, 59);
+      doc.setTextColor(...oscuro);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`INFORME DE ACTIVIDADES - MANTENIMIENTO ${(d.tipo || '').toUpperCase()}`, xTitle, 19);
+
+      doc.setTextColor(...gris);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`ACTA No. ${d.consecutivo}`, xTitle, 24);
+
+      doc.setDrawColor(...rojo);
+      doc.setLineWidth(0.8);
+      doc.line(14, 28, 196, 28);
+      doc.setLineWidth(0.2);
+
+      let y = 36;
+      doc.setTextColor(...oscuro);
       doc.setFontSize(9.5);
 
       const fila = (etiqueta, valor) => {
         doc.setFont('helvetica', 'bold');
         doc.text(etiqueta, 14, y);
         doc.setFont('helvetica', 'normal');
-        const lines = doc.splitTextToSize(String(valor), 138);
-        doc.text(lines, 58, y);
+        const lines = doc.splitTextToSize(String(valor), 136);
+        doc.text(lines, 60, y);
         y += (lines.length * 5) + 2;
       };
 
@@ -1768,31 +1812,31 @@
       fila('Profesional Ejecutor:', `${d.profesionalNombre} (ID: ${d.profesionalId})`);
       fila('Estado del Equipo:', d.estadoEq);
 
-      y += 3;
+      y += 2;
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(185, 28, 28);
+      doc.setTextColor(...rojo);
       doc.text('DESCRIPCIÓN DE ACTIVIDADES REALIZADAS:', 14, y);
       y += 5;
-      doc.setTextColor(30, 41, 59);
+      doc.setTextColor(...oscuro);
       doc.setFont('helvetica', 'normal');
-      const obsLines = doc.splitTextToSize(d.descripcion, 182);
+      const obsLines = doc.splitTextToSize(d.descripcion || '', 182);
       doc.text(obsLines, 14, y);
-      y += (obsLines.length * 4.8) + 5;
+      y += (obsLines.length * 4.8) + 4;
 
       if (d.hallazgos) {
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(185, 28, 28);
+        doc.setTextColor(...rojo);
         doc.text('HALLAZGOS Y RECOMENDACIONES:', 14, y);
         y += 5;
-        doc.setTextColor(30, 41, 59);
+        doc.setTextColor(...oscuro);
         doc.setFont('helvetica', 'normal');
         const halLines = doc.splitTextToSize(d.hallazgos, 182);
         doc.text(halLines, 14, y);
-        y += (halLines.length * 4.8) + 6;
+        y += (halLines.length * 4.8) + 5;
       }
 
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(185, 28, 28);
+      doc.setTextColor(...rojo);
       doc.text('REGISTRO FOTOGRÁFICO DEL SERVICIO:', 14, y);
       y += 5;
       doc.setFontSize(8.5);
@@ -1801,34 +1845,50 @@
       doc.text('DESPUÉS DEL MANTENIMIENTO', 110, y + 3);
 
       if (d.imgAntes) {
-        try { doc.addImage(d.imgAntes, 'JPEG', 14, y + 6, 86, 56); } catch {}
+        try { doc.addImage(d.imgAntes, 'JPEG', 14, y + 6, 86, 54); } catch {}
       }
       if (d.imgDespues) {
-        try { doc.addImage(d.imgDespues, 'JPEG', 110, y + 6, 86, 56); } catch {}
+        try { doc.addImage(d.imgDespues, 'JPEG', 110, y + 6, 86, 54); } catch {}
       }
 
-      const yFirma = y + 84;
+      const yFirma = Math.min(y + 82, 260);
       if (d.firmaEjecutorDataUrl) {
-        try { doc.addImage(d.firmaEjecutorDataUrl, 'PNG', 18, yFirma - 20, 62, 18); } catch {}
+        try { doc.addImage(d.firmaEjecutorDataUrl, 'PNG', 18, yFirma - 19, 60, 17); } catch {}
       }
       if (d.firmaClienteDataUrl) {
-        try { doc.addImage(d.firmaClienteDataUrl, 'PNG', 120, yFirma - 20, 62, 18); } catch {}
+        try { doc.addImage(d.firmaClienteDataUrl, 'PNG', 120, yFirma - 19, 60, 17); } catch {}
       }
 
-      doc.setDrawColor(100, 116, 139);
+      doc.setDrawColor(...gris);
       doc.line(14, yFirma, 90, yFirma);
       doc.setFontSize(8.5);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(30, 41, 59);
-      doc.text(d.profesionalNombre || 'Profesional Ejecutor', 14, yFirma + 5);
+      doc.setTextColor(...oscuro);
+      doc.text(d.profesionalNombre || 'Profesional Ejecutor', 14, yFirma + 4.5);
       doc.setFont('helvetica', 'normal');
-      doc.text(`Profesional Ejecutor · ID: ${d.profesionalId || 'N/A'}`, 14, yFirma + 9);
+      doc.text(`Profesional Ejecutor · ID: ${d.profesionalId || 'N/A'}`, 14, yFirma + 8.5);
 
       doc.line(115, yFirma, 195, yFirma);
       doc.setFont('helvetica', 'bold');
-      doc.text('Recibido a Satisfacción', 115, yFirma + 5);
+      doc.text('Recibido a Satisfacción', 115, yFirma + 4.5);
       doc.setFont('helvetica', 'normal');
-      doc.text(d.recibidoPor || 'Firma / Sello Entidad', 115, yFirma + 9);
+      doc.text(d.recibidoPor || 'Firma / Sello Entidad', 115, yFirma + 8.5);
+
+      // Pie de página (Footer) con acento rojo corporativo
+      const totalPaginas = doc.getNumberOfPages();
+      for (let p = 1; p <= totalPaginas; p++) {
+        doc.setPage(p);
+        doc.setDrawColor(...rojo);
+        doc.setLineWidth(0.5);
+        doc.line(14, 282, 196, 282);
+        doc.setLineWidth(0.2);
+
+        doc.setFontSize(7.5);
+        doc.setTextColor(...gris);
+        const nitTexto = configEmpresa.nit ? ` · NIT: ${configEmpresa.nit}` : '';
+        doc.text(`${configEmpresa.nombre_empresa}${nitTexto}`, 14, 287);
+        doc.text(`Acta No. ${d.consecutivo} · Página ${p} de ${totalPaginas}`, 196, 287, { align: 'right' });
+      }
 
       doc.save(`Informe_${d.tipo}_${d.consecutivo}.pdf`);
     }
