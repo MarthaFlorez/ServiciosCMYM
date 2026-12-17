@@ -435,9 +435,15 @@
       </div>
 
       <div class="bg-white p-4 rounded-xl shadow-sm border space-y-2">
-        <h3 class="text-xs font-bold text-red-800 uppercase">Registrar Profesional de Ejecución / Usuario y Rol</h3>
-        <input type="text" id="new_tec_id" placeholder="Cédula / Identificación" class="w-full p-2 border rounded text-sm" />
-        <input type="text" id="new_tec_nom" placeholder="Nombre completo" class="w-full p-2 border rounded text-sm" />
+        <h3 class="text-xs font-bold text-red-800 uppercase">Registrar o Actualizar Profesional / Usuario</h3>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Selecciona uno para editar o deja en «Crear nuevo»</label>
+          <select id="edit_tec_selector" onchange="cargarProfesionalParaEditar()" class="w-full p-2 border rounded text-sm bg-slate-50">
+            <option value="">+ Crear nuevo registro</option>
+          </select>
+        </div>
+        <input type="text" id="new_tec_id" placeholder="Cédula / Identificación *" class="w-full p-2 border rounded text-sm" />
+        <input type="text" id="new_tec_nom" placeholder="Nombre completo *" class="w-full p-2 border rounded text-sm" />
         <input type="email" id="new_tec_cor" placeholder="Correo electrónico (Ej: servicios@cmymsoluciones.com)" class="w-full p-2 border rounded text-sm" />
         <input type="text" id="new_tec_tel" placeholder="Celular / Teléfono" class="w-full p-2 border rounded text-sm" />
         <input type="text" id="new_tec_car" value="Profesional de Ejecución" placeholder="Cargo" class="w-full p-2 border rounded text-sm" />
@@ -445,7 +451,14 @@
           <option value="tecnico">Rol: Profesional de Ejecución</option>
           <option value="admin">Rol: Administrador</option>
         </select>
-        <button onclick="crearTecnico()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-lg">Guardar Profesional</button>
+        <div class="flex gap-2">
+          <button type="button" id="btn_guardar_tec" onclick="guardarProfesional()" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded-lg">
+            Guardar Profesional
+          </button>
+          <button type="button" onclick="limpiarFormularioProfesional()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">
+            Limpiar / Nuevo
+          </button>
+        </div>
       </div>
     </section>
 
@@ -566,6 +579,7 @@
     let cacheEquipos = [];
     let cacheSedesAdmin = [];
     let cacheAsignaciones = [];
+    let cacheProfesionales = [];
     let usuarioActual = null;
     let rolActual = 'tecnico';
     let registroTecnicoActual = null;
@@ -811,7 +825,8 @@
         sb.from('configuracion_empresa').select('*').eq('id', 1).single()
       ]);
 
-      await resolverRolUsuario(usuarioActual, tecnicos);
+      cacheProfesionales = tecnicos || [];
+      await resolverRolUsuario(usuarioActual, cacheProfesionales);
 
       if (cfg) {
         configEmpresa = cfg;
@@ -847,14 +862,101 @@
         catSede.innerHTML += `<option value="${s.id}">${escaparHTML(s.entidades?.nombre || '')} - ${escaparHTML(s.nombre_sede)}</option>`;
       });
 
+      const editSelId = document.getElementById('edit_tec_selector').value;
       const admTec = document.getElementById('adm_tecnico');
+      const editTec = document.getElementById('edit_tec_selector');
       admTec.innerHTML = '<option value="">Seleccione profesional...</option>';
-      (tecnicos || []).forEach(t => {
+      editTec.innerHTML = '<option value="">+ Crear nuevo registro</option>';
+
+      cacheProfesionales.forEach(t => {
         const rolEtiqueta = (t.rol || '').toLowerCase() === 'admin' ? 'Admin' : 'Profesional de Ejecución';
-        admTec.innerHTML += `<option value="${t.id}">${escaparHTML(t.nombre_completo)} (${rolEtiqueta})</option>`;
+        const nombreVisible = t.nombre_completo || '(Sin nombre)';
+        const idVisible = t.identificacion || 'Sin ID';
+        admTec.innerHTML += `<option value="${t.id}">${escaparHTML(nombreVisible)} (${rolEtiqueta})</option>`;
+        editTec.innerHTML += `<option value="${t.id}">${escaparHTML(nombreVisible)} · ID: ${escaparHTML(idVisible)} (${rolEtiqueta})</option>`;
       });
 
+      if (editSelId && cacheProfesionales.some(t => String(t.id) === String(editSelId))) {
+        editTec.value = editSelId;
+      }
+
       aplicarPermisosInterfaz();
+    }
+
+    function cargarProfesionalParaEditar() {
+      const idSel = document.getElementById('edit_tec_selector').value;
+      const btnGuardar = document.getElementById('btn_guardar_tec');
+
+      if (!idSel) {
+        limpiarFormularioProfesional(false);
+        return;
+      }
+
+      const prof = cacheProfesionales.find(t => String(t.id) === String(idSel));
+      if (!prof) return;
+
+      document.getElementById('new_tec_id').value = prof.identificacion || '';
+      document.getElementById('new_tec_nom').value = prof.nombre_completo || '';
+      document.getElementById('new_tec_cor').value = prof.correo || '';
+      document.getElementById('new_tec_tel').value = prof.telefono || '';
+      document.getElementById('new_tec_car').value = prof.cargo || 'Profesional de Ejecución';
+      document.getElementById('new_tec_rol').value = (prof.rol || '').toLowerCase() === 'admin' ? 'admin' : 'tecnico';
+      btnGuardar.textContent = 'Actualizar Profesional';
+    }
+
+    function limpiarFormularioProfesional(resetSelector = true) {
+      if (resetSelector) {
+        document.getElementById('edit_tec_selector').value = '';
+      }
+      document.getElementById('new_tec_id').value = '';
+      document.getElementById('new_tec_nom').value = '';
+      document.getElementById('new_tec_cor').value = '';
+      document.getElementById('new_tec_tel').value = '';
+      document.getElementById('new_tec_car').value = 'Profesional de Ejecución';
+      document.getElementById('new_tec_rol').value = 'tecnico';
+      document.getElementById('btn_guardar_tec').textContent = 'Guardar Profesional';
+    }
+
+    async function guardarProfesional() {
+      if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
+      const idEditar = document.getElementById('edit_tec_selector').value;
+      const identificacion = document.getElementById('new_tec_id').value.trim();
+      const nombre_completo = document.getElementById('new_tec_nom').value.trim();
+      const correo = document.getElementById('new_tec_cor').value.trim().toLowerCase();
+      const telefono = document.getElementById('new_tec_tel').value.trim();
+      const cargo = document.getElementById('new_tec_car').value.trim() || 'Profesional de Ejecución';
+      const rol = document.getElementById('new_tec_rol').value;
+
+      if (!identificacion || !nombre_completo) {
+        return alert('Completa identificación y nombre completo.');
+      }
+
+      const payload = {
+        identificacion,
+        nombre_completo,
+        correo: correo || null,
+        telefono,
+        cargo,
+        rol
+      };
+
+      if (idEditar) {
+        const { error } = await sb
+          .from('tecnicos')
+          .update(payload)
+          .eq('id', idEditar);
+        if (error) return alert('No se pudo actualizar: ' + error.message);
+        alert('Profesional actualizado correctamente.');
+      } else {
+        const { error } = await sb
+          .from('tecnicos')
+          .insert([payload]);
+        if (error) return alert('No se pudo guardar: ' + error.message);
+        alert('Profesional registrado correctamente.');
+      }
+
+      limpiarFormularioProfesional();
+      await cargarCatalogosIniciales();
     }
 
     // =========================================================================
@@ -1209,25 +1311,6 @@
       cargarCatalogosIniciales();
     }
 
-    async function crearTecnico() {
-      if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
-      const identificacion = document.getElementById('new_tec_id').value.trim();
-      const nombre_completo = document.getElementById('new_tec_nom').value.trim();
-      const correo = document.getElementById('new_tec_cor').value.trim().toLowerCase();
-      const telefono = document.getElementById('new_tec_tel').value.trim();
-      const cargo = document.getElementById('new_tec_car').value.trim() || 'Profesional de Ejecución';
-      const rol = document.getElementById('new_tec_rol').value;
-      if (!identificacion || !nombre_completo) return alert('Completa identificación y nombre.');
-      const { error } = await sb.from('tecnicos').insert([{ identificacion, nombre_completo, correo: correo || null, telefono, cargo, rol }]);
-      if (error) return alert(error.message);
-      document.getElementById('new_tec_id').value = '';
-      document.getElementById('new_tec_nom').value = '';
-      document.getElementById('new_tec_cor').value = '';
-      document.getElementById('new_tec_tel').value = '';
-      alert('Registro guardado.');
-      cargarCatalogosIniciales();
-    }
-
     async function guardarConfiguracionEmpresa() {
       if (rolActual !== 'admin') return alert('Acceso restringido a Administrador.');
       const nombre_empresa = document.getElementById('cfg_nombre').value.trim();
@@ -1480,8 +1563,8 @@
           direccion: `${sedeObj.direccion} (${sedeObj.ciudad})`,
           equipo: `[${equipoObj.categoria}] ${equipoObj.codigo_equipo} - ${equipoObj.descripcion_tecnica}`,
           ubicacionInterna: equipoObj.ubicacion_interna || 'N/A',
-          profesionalNombre: registroTecnicoActual.nombre_completo,
-          profesionalId: registroTecnicoActual.identificacion,
+          profesionalNombre: registroTecnicoActual.nombre_completo || usuarioActual.email,
+          profesionalId: registroTecnicoActual.identificacion || 'N/A',
           recibidoPor,
           tipo, estadoEq, latitud, longitud, descripcion, hallazgos,
           imgAntes: imgAntes.dataUrl,
